@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>stage-lights — three.js 공연 무대 조명</title>
+<meta name="description" content="빛줄기, 연무, 레이저, 불기둥, CO2, 번쩍임 등, 불꽃놀이가 박자에 맞춰 도는 three.js 무대 조명 데모">
+<meta name="theme-color" content="#030407">
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --ink: #ece7dd; --dim: #979287; --lamp: #ffc46b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; overflow: hidden; background: #030407; color: var(--ink); font: 14px/1.4 Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  a { color: inherit; }
+  .name { position: fixed; left: 20px; top: 16px; padding: 4px 0; text-underline-offset: 4px; }
+  #note { position: fixed; inset: auto 16px 24px; margin: 0 auto; width: fit-content; padding: 8px 14px; background: #030407d9; text-align: center; }
+  #still { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+  form { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 22px; padding: 22px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #030407d9 45%); }
+  .fx { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; }
+  button { height: 40px; padding: 0 2px; border: 0; background: none; color: var(--dim); font: inherit; cursor: pointer; }
+  button::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border: 1px solid currentColor; border-radius: 50%; }
+  button[aria-pressed=true] { color: var(--ink); }
+  button[aria-pressed=true]::before { background: var(--lamp); border-color: var(--lamp); }
+  button:disabled { cursor: default; text-decoration: line-through; }
+  label { display: flex; align-items: center; gap: 8px; height: 40px; white-space: nowrap; }
+  input { width: 104px; accent-color: var(--lamp); }
+  output { min-width: 3ch; font-variant-numeric: tabular-nums; }
+  #calm { flex-basis: 100%; margin: 0; text-align: center; }
+  :focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; border-radius: 3px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) { form { gap: 0 14px; font-size: 13px; } .fx { display: contents; } label { gap: 6px; } input { width: 84px; } }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="빛줄기와 레이저가 박자에 맞춰 움직이는 야외 공연 무대"></canvas>
+<a class="name" href="https://github.com/forexms78/stage-lights">stage-lights</a>
+<p id="note" role="status">무대를 불러오는 중</p>
+<form id="bar" hidden>
+  <div class="fx" role="group" aria-label="효과 켜고 끄기"></div>
+  <button type="button" id="play" aria-pressed="true">재생</button>
+  <label>빠르기 <input name="bpm" aria-label="빠르기" type="range" min="60" max="180" value="120"><output>120</output></label>
+  <label>연무 <input name="haze" aria-label="연무" type="range" min="0" max="1.6" step="0.05" value="0.85"><output>0.85</output></label>
+  <p id="calm" hidden>움직임 줄이기가 켜져 있어 터지는 효과는 껐습니다.</p>
+</form>
+
+<script type="module">
+const $ = (q) => document.querySelector(q), note = $('#note');
+function fail(message) { // WebGL 이 안 되거나 도중에 끊기면 정지 그림과 안내 한 줄
+  $('#bar').hidden = true;
+  $('#view').hidden = true;
+  if (!$('#still')) document.body.insertAdjacentHTML('beforeend', '<img id="still" src="docs/stage.jpg" alt="빛줄기와 레이저가 켜진 야외 공연 무대">');
+  note.hidden = false;
+  note.textContent = message;
+}
+
+try {
+  const THREE = await import('three');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const { EffectComposer } = await import('three/addons/postprocessing/EffectComposer.js');
+  const { RenderPass } = await import('three/addons/postprocessing/RenderPass.js');
+  const { UnrealBloomPass } = await import('three/addons/postprocessing/UnrealBloomPass.js');
+  const { OutputPass } = await import('three/addons/postprocessing/OutputPass.js');
+  const { createStageLights } = await import('./stage-lights.js');
+
+  const canvas = $('#view'), phone = matchMedia('(pointer: coarse)').matches;
+  const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
+  scene.background = new THREE.Color(0x030509);
+
+  // ---- 무대: 바닥 · 단 · 트러스 ----
+  const steel = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.55, metalness: 0.5 }), black = new THREE.MeshStandardMaterial({ color: 0x101217, roughness: 0.8 });
+  const box = (w, h, d, x, y, z, m = black) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); scene.add(o); return o; };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.9 }));
+  scene.add(floor);
+  box(34, 1.2, 14, 0, 0.6, -7);
+  box(30, 9, 0.3, 0, 6.2, -13.5);
+  // 트러스: 네 가닥 관과 지그재그 살
+  const bars = [], bar = (a, b, r = 0.045) => bars.push([a, b, r]);
+  const truss = (from, to, u, v, size = 0.7) => {
+    const n = Math.round(from.distanceTo(to) / size), at = (t, k) => from.clone().lerp(to, t).addScaledVector(u, (k & 1 ? 0.5 : -0.5) * size).addScaledVector(v, (k & 2 ? 0.5 : -0.5) * size);
+    for (let k = 0; k < 4; k++) bar(at(0, k), at(1, k));
+    for (let i = 0; i < n; i++) for (const [a, b] of [[0, 1], [2, 3], [0, 2], [1, 3]]) bar(at(i / n, i % 2 ? a : b), at((i + 1) / n, i % 2 ? b : a), 0.022);
+  };
+  const V = (...p) => new THREE.Vector3(...p), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
+  for (const z of [-1, -12]) {
+    for (const x of [-16, 16]) truss(V(x, 0, z), V(x, 13, z), X, Z);
+    truss(V(-16, 13, z), V(16, 13, z), Y, Z);
+  }
+  for (const x of [-16, 16]) truss(V(x, 13, -12), V(x, 13, -1), X, Y);
+  const pipes = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), steel, bars.length);
+  bars.forEach(([a, b, r], i) => { const d = b.clone().sub(a), len = d.length(); pipes.setMatrixAt(i, new THREE.Matrix4().compose(a.add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(Y, d.normalize()), V(r, len, r))); });
+  scene.add(pipes);
+  scene.add(new THREE.HemisphereLight(0x6f86b8, 0x15110d, 7));
+  const wash = new THREE.SpotLight(0x6a7cff, 700, 40, 1.2, 1); // 단 위를 옅게 비추는 빛
+  wash.position.set(0, 12, -3);
+  wash.target.position.set(0, 1, -8);
+  scene.add(wash, wash.target);
+
+  // ---- 조명 기구 ----
+  const VIOLET = 0x7a4dff, CYAN = 0x2fc4ff, fixtures = [];
+  for (let i = 0; i < 12; i++) { // 위 트러스: 객석 쪽과 하늘 쪽을 번갈아
+    const x = -14.3 + i * 2.6;
+    fixtures.push({ type: 'beam', position: [x, 12.4, -0.6], direction: [x * 0.045, i % 2 ? 0.55 : -0.16, 1], color: i % 2 ? CYAN : VIOLET, size: i % 3 ? 1 : 2.2, length: i % 2 ? 70 : 50 });
+  }
+  for (let i = 0; i < 8; i++) { // 단 뒤쪽 바닥: 위로
+    const x = -12.25 + i * 3.5;
+    fixtures.push({ type: 'beam', position: [x, 1.8, -11], direction: [x * 0.04, 1, 0.3], color: i % 2 ? VIOLET : CYAN, length: 60 });
+  }
+  for (const x of [-14, -6, 6, 14]) fixtures.push({ type: 'laser', position: [x, 1.6, -0.3], color: Math.abs(x) > 10 ? 0x20ff50 : 0xff1a10 });
+  for (const x of [-15, -9, -3, 3, 9, 15]) fixtures.push({ type: 'flame', position: [x, 1.4, -1], size: 0.8 });
+  for (const x of [-12, -4, 4, 12]) fixtures.push({ type: 'co2', position: [x, 1.4, -0.8] });
+  for (const x of [-10, -5, 0, 5, 10]) fixtures.push({ type: 'strobe', position: [x, 11.2, -0.8] });
+  [[-26, 36, 0xffb038], [22, 42, 0xff2a14], [-6, 48, 0x40ff5c], [34, 34, 0xb050ff]].forEach(([x, y, color], i) => fixtures.push({ type: 'firework', position: [x, y, -45 - i * 4], size: 0.9, color }));
+
+  const fx = createStageLights(scene, { fixtures, low: phone });
+  const glow = new THREE.PointLight(0x000000, 260, 60, 1.6); // 효과가 내는 빛을 바닥에 옮긴다
+  glow.position.set(0, 5, 3);
+  scene.add(glow);
+
+  // ---- 후처리: HDR 버퍼 → 블룸(1 을 넘는 곳만) → 톤매핑 ----
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: phone ? 2 : 4 }));
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.5, 1));
+  composer.addPass(new OutputPass());
+
+  const controls = new OrbitControls(camera, canvas);
+  Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 14, maxDistance: 110, maxPolarAngle: Math.PI * 0.497 });
+  let tall; // 세로 화면이면 뒤로 물러나 무대 폭이 다 들어오게 한다
+  const resize = () => {
+    const w = innerWidth, h = innerHeight;
+    if (tall !== (tall = w < h)) {
+      camera.position.set(-9, 2.4, tall ? 78 : 36); // 관객 눈높이 조금 위
+      controls.target.set(0, tall ? 15 : 11, -4);
+    }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setSize(w, h, false);
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  resize();
+  addEventListener('resize', resize);
+  controls.update();
+
+  const draw = (dt) => {
+    fx.update(dt);
+    glow.color.copy(fx.flash);
+    composer.render(dt);
+  };
+  let last = 0, playing = true;
+  const loop = (now) => { const dt = Math.min((now - last) / 1000, 0.1); last = now; controls.update(); draw(playing ? dt : 0); };
+  const run = () => renderer.setAnimationLoop(document.hidden ? null : loop); // 보이지 않는 탭에서는 멈춘다
+  document.addEventListener('visibilitychange', run);
+  canvas.addEventListener('webglcontextlost', () => { renderer.setAnimationLoop(null); fail('3D 화면이 끊겼습니다. 새로 고쳐 주세요.'); });
+
+  // ---- 조작줄 ----
+  const names = { beam: '빛줄기', haze: '연무', laser: '레이저', flame: '불기둥', co2: 'CO2', strobe: '번쩍임', firework: '불꽃놀이' };
+  for (const [key, name] of Object.entries(names)) {
+    const b = document.createElement('button');
+    Object.assign(b, { type: 'button', textContent: name });
+    if (fx.reducedMotion && ['flame', 'co2', 'strobe', 'firework'].includes(key)) Object.assign(b, { disabled: true });
+    b.setAttribute('aria-pressed', !b.disabled);
+    b.onclick = () => b.setAttribute('aria-pressed', fx.on[key] = !fx.on[key]);
+    $('.fx').append(b);
+  }
+  $('#calm').hidden = !fx.reducedMotion;
+  $('[name=bpm]').disabled = fx.reducedMotion; // 박에 맞추는 효과가 모두 꺼져 있다
+  $('#play').onclick = (e) => e.target.setAttribute('aria-pressed', playing = !playing);
+  $('#bar').oninput = ({ target }) => { fx[target.name] = +target.value; target.nextElementSibling.value = target.value; };
+  $('#bar').onsubmit = (e) => e.preventDefault();
+
+  renderer.setRenderTarget(composer.renderTarget1); // 아직 꺼져 있는 효과의 셰이더도 미리 짓는다(처음 켜질 때 끊기지 않게)
+  renderer.compile(scene, camera);
+  renderer.setRenderTarget(null);
+  draw(0);
+  note.hidden = true;
+  $('#bar').hidden = false;
+  run();
+  window.stage = { fx, draw, renderer, scene, camera, controls }; // 콘솔에서 만져 보는 용도
+} catch (error) {
+  console.error(error);
+  fail('3D 화면을 열 수 없어 정지 그림을 보여 드립니다.');
+}
+</script>
+</body>
+</html>
