@@ -52,8 +52,8 @@ Ask for changes in plain words, or name the option.
 | "Put four beams on each side" | `fixtures` (required). Type, position, direction and color |
 | "This stage faces left" | `facing` (default `[0, 0, 1]`). Where the stage looks. Positions and any `direction` you gave stay as they are |
 | "Follow this song" | `bpm` (default `120`). Tempo. Also pass the current beat to `update` |
-| "Thin out the haze" | `haze` (default `0.85`). Density. At 0 the beams and lasers disappear too |
-| "Turn off lasers and strobes" | `on` (default all on). Which effects run |
+| "Thin out the haze" | `haze` (default `0.85`). Density. `0.4` is clearly thinner. The beams and lasers fade with it, and at 0 they disappear |
+| "Turn off lasers and strobes" | `on` (default all on). Turns off `laser` and `strobe`. Flames and fireworks stay |
 | "Make it run on weaker devices" | `low` (default `false`). Fewer laser lines, sparks and haze layers |
 | "Reduce the motion" | `reducedMotion` (default device setting). Only beams and lasers, moving slowly |
 
@@ -93,6 +93,7 @@ Fast flashing can trigger seizures in people who are sensitive to light. The [we
 - Even if you change the tempo or pass the beat yourself, the next flash waits 1/2.1 s after the last one.
 - A beam sweeping quickly also makes one spot flicker, so the sweeps are slowed down as well.
 - With reduced motion turned on, flames, CO2, strobes and fireworks do not appear.
+- "Turn off strobes" turns off only the strobe lights. If people who are sensitive to light will see the scene, say "Reduce the motion" instead. That turns off all four.
 - It cannot guard against other flashes you add to the scene.
 - The strobes were off when the picture at the top was recorded.
 
