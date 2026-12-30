@@ -13,18 +13,31 @@
 three.js를 쓰는 프로젝트에서 Claude Code에 이렇게 말하면 됩니다. 코드를 읽을 필요는 없습니다.
 
 ```text
-https://github.com/forexms78/stage-lights 를 참고해서 이 장면에 공연 조명을 넣어 줘. 레이저는 빼고
+https://github.com/forexms78/stage-lights 를 참고해서
+이 장면에 공연 조명을 넣어 줘. 레이저는 빼고
 ```
 
 Claude가 [SKILL.md](SKILL.md)를 읽고 필요한 파일을 받아, 지금 장면의 크기와 방향에 맞게 조명을 답니다.
 
 자주 쓸 거라면 한 번만 설치해 두세요. 그다음부터는 주소 없이 "공연 조명 넣어 줘"라고만 해도 됩니다. Claude Code에서는 `/stage-lights`로 직접 불러도 됩니다.
 
-| 쓰는 에이전트 | 설치 |
-|---|---|
-| Claude Code | `git clone https://github.com/forexms78/stage-lights.git ~/.claude/skills/stage-lights` |
-| Codex | `git clone https://github.com/forexms78/stage-lights.git ~/.agents/skills/stage-lights` |
-| 그 밖의 에이전트 | `npx skills add forexms78/stage-lights` 뒤에 화면에서 고릅니다(Node 22.20 이상) |
+Claude Code
+
+```bash
+git clone https://github.com/forexms78/stage-lights.git ~/.claude/skills/stage-lights
+```
+
+Codex
+
+```bash
+git clone https://github.com/forexms78/stage-lights.git ~/.agents/skills/stage-lights
+```
+
+그 밖의 에이전트. 화면에서 쓰는 것을 고릅니다(Node 22.20 이상).
+
+```bash
+npx skills add forexms78/stage-lights
+```
 
 git clone으로 설치했다면 그 폴더에서 `git pull`로 새 판을 받습니다. Claude Code가 아닌 에이전트에서는 파일이 깔리는 것까지만 확인했습니다.
 
@@ -34,15 +47,15 @@ git clone으로 설치했다면 그 폴더에서 `git pull`로 새 판을 받습
 
 붙인 뒤에는 말로 고칩니다. 값의 이름을 콕 집어 말해도 됩니다.
 
-| 이렇게 말하면 | 바뀌는 값 | 기본값 |
-|---|---|---|
-| "양쪽에 빛줄기를 네 개씩 달아 줘" | `fixtures` 기구의 종류, 자리, 방향, 색 | 꼭 준다 |
-| "이 무대는 왼쪽을 보고 있어" | `facing` 무대가 바라보는 쪽. 기구 자리와 따로 준 방향은 그대로입니다 | `[0, 0, 1]` |
-| "이 음악에 맞춰 줘" | `bpm` 빠르기. `update`에 지금 박도 함께 넘깁니다 | `120` |
-| "연기를 옅게" | `haze` 연무 짙기. 0이면 빛줄기와 레이저도 안 보입니다 | `0.85` |
-| "레이저와 번쩍임은 꺼 줘" | `on` 켜고 끌 효과 | 모두 켬 |
-| "약한 기기에서도 돌게" | `low` 레이저 선, 불티, 연무 수를 줄입니다 | `false` |
-| "움직임을 줄여 줘" | `reducedMotion` 빛줄기와 레이저만 천천히 움직입니다 | 기기 설정 |
+| 이렇게 말하면 | 바뀌는 값 |
+|---|---|
+| "양쪽에 빛줄기를 네 개씩 달아 줘" | `fixtures`(꼭 넘깁니다). 기구의 종류, 자리, 방향, 색 |
+| "이 무대는 왼쪽을 보고 있어" | `facing`(기본 `[0, 0, 1]`). 무대가 바라보는 쪽. 기구 자리와 따로 준 방향은 그대로입니다 |
+| "이 음악에 맞춰 줘" | `bpm`(기본 `120`). 빠르기. `update`에 지금 박도 함께 넘깁니다 |
+| "연기를 옅게" | `haze`(기본 `0.85`). 연무 짙기. 0이면 빛줄기와 레이저도 안 보입니다 |
+| "레이저와 번쩍임은 꺼 줘" | `on`(기본 모두 켬). 켜고 끌 효과 |
+| "약한 기기에서도 돌게" | `low`(기본 `false`). 레이저 선, 불티, 연무 수를 줄입니다 |
+| "움직임을 줄여 줘" | `reducedMotion`(기본 기기 설정). 빛줄기와 레이저만 천천히 움직입니다 |
 
 ## 왜 만들었나
 
@@ -108,6 +121,7 @@ flowchart LR
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|
+| v0.1.2 | 2026-12-30 | 설치 명령을 하나씩 복사할 수 있게 나누고, 좁은 화면에서 찌그러지던 표를 두 칸으로 줄임 |
 | v0.1.1 | 2026-12-30 | README를 결과, 쓰는 법, 원리 순서로 다시 씀. 첫 그림을 움직이는 그림으로 바꾸고 영어판을 더함. 긴 원리 설명은 `docs/how-it-works.md`로 옮김 |
 | v0.1.0 | 2026-12-29 | 첫 공개 — 효과 일곱 가지와 박자표, 데모, Claude Code 스킬 |
 

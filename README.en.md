@@ -13,18 +13,31 @@
 In a project that uses three.js, say this to Claude Code. You don't need to read the code.
 
 ```text
-Use https://github.com/forexms78/stage-lights to add concert lighting to this scene. Leave out the lasers.
+Use https://github.com/forexms78/stage-lights
+to add concert lighting to this scene. Leave out the lasers.
 ```
 
 Claude reads [SKILL.md](SKILL.md), downloads what it needs and places the lights to match the size and direction of your scene.
 
 If you'll use it often, install it once. After that, "add stage lighting" is enough, without the address. In Claude Code you can also call it with `/stage-lights`.
 
-| Agent | Install |
-|---|---|
-| Claude Code | `git clone https://github.com/forexms78/stage-lights.git ~/.claude/skills/stage-lights` |
-| Codex | `git clone https://github.com/forexms78/stage-lights.git ~/.agents/skills/stage-lights` |
-| Others | `npx skills add forexms78/stage-lights`, then pick yours on screen (Node 22.20 or later) |
+Claude Code
+
+```bash
+git clone https://github.com/forexms78/stage-lights.git ~/.claude/skills/stage-lights
+```
+
+Codex
+
+```bash
+git clone https://github.com/forexms78/stage-lights.git ~/.agents/skills/stage-lights
+```
+
+Other agents. Pick yours on screen (Node 22.20 or later).
+
+```bash
+npx skills add forexms78/stage-lights
+```
 
 If you installed with git clone, run `git pull` in that folder to update. For agents other than Claude Code, we have only checked that the files install.
 
@@ -34,15 +47,15 @@ To wire it up by hand, follow [SKILL.md](SKILL.md), which also lists what each f
 
 Ask for changes in plain words, or name the option.
 
-| Say this | Option | Default |
-|---|---|---|
-| "Put four beams on each side" | `fixtures`: type, position, direction and color | required |
-| "This stage faces left" | `facing`: where the stage looks. Positions and any `direction` you gave stay as they are | `[0, 0, 1]` |
-| "Follow this song" | `bpm`: tempo. Also pass the current beat to `update` | `120` |
-| "Thin out the haze" | `haze`: density. At 0 the beams and lasers disappear too | `0.85` |
-| "Turn off lasers and strobes" | `on`: which effects run | all on |
-| "Make it run on weaker devices" | `low`: fewer laser lines, sparks and haze layers | `false` |
-| "Reduce the motion" | `reducedMotion`: only beams and lasers, moving slowly | device setting |
+| Say this | Option |
+|---|---|
+| "Put four beams on each side" | `fixtures` (required). Type, position, direction and color |
+| "This stage faces left" | `facing` (default `[0, 0, 1]`). Where the stage looks. Positions and any `direction` you gave stay as they are |
+| "Follow this song" | `bpm` (default `120`). Tempo. Also pass the current beat to `update` |
+| "Thin out the haze" | `haze` (default `0.85`). Density. At 0 the beams and lasers disappear too |
+| "Turn off lasers and strobes" | `on` (default all on). Which effects run |
+| "Make it run on weaker devices" | `low` (default `false`). Fewer laser lines, sparks and haze layers |
+| "Reduce the motion" | `reducedMotion` (default device setting). Only beams and lasers, moving slowly |
 
 ## Why
 
